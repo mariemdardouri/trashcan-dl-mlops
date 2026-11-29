@@ -1,0 +1,21 @@
+
+# FastAPI
+fastapi==0.162.3
+uvicorn[standard]==0.54.0
+python-multipart==0.0.33
+
+# Deep Learning
+torch==2.11.0
+torchvision==0.26.0
+
+# Object Detection
+ultralytics==8.4.214
+rfdetr==1.12.1
+
+# Image Processing
+opencv-python-headless
+numpy==2.4.6
+Pillow==13.0.0
+
+# Validation
+pydantic==2.14.3
