@@ -5,7 +5,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from api.inference import run_detection, OUTPUT_DIR
 from api.schemas import DetectionResponse
 from uuid import uuid4
 from fastapi import UploadFile, File
@@ -17,6 +16,14 @@ import shutil
 # ==========================================
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
+
+OUTPUT_DIR = PROJECT_DIR / "reports" / "predictions" / "api"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def run_detection(image_path):
+    from api.inference import run_detection as inference_run_detection
+    return inference_run_detection(image_path)
 
 IMAGE_DIR = (
     PROJECT_DIR
