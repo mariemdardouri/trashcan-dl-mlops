@@ -1,0 +1,6 @@
+outs:
+- md5: 49daa17e200d61d9a59e752b82536ae0.dir
+  size: 157869089
+  nfiles: 12967
+  hash: md5
+  path: trashcan_yolo_corrected

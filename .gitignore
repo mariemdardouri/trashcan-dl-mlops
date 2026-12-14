@@ -22,7 +22,14 @@ data/raw/**/*.png
 .dvc/cache/
 
 # Processed data: managed by DVC
-data/processed/
+data/processed/*
+!data/processed/trashcan_yolo_corrected/
+
+!data/processed/trashcan_yolo_corrected.dvc
+!data/processed/.gitignore
+
+data/processed/trashcan_yolo_corrected/**
+!data/processed/trashcan_yolo_corrected/.gitignore
 
 # Models: managed by DVC
 models/
