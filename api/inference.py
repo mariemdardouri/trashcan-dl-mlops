@@ -2,12 +2,11 @@
 from pathlib import Path
 import logging
 import time
+import json
 
 import cv2
-import torch
-
-from ultralytics import YOLO
-from rfdetr import RFDETRSmall
+import pandas as pd
+import mlflow
 
 
 # ==========================================
@@ -16,8 +15,13 @@ from rfdetr import RFDETRSmall
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 
-YOLO_WEIGHTS = PROJECT_DIR / "models" / "best_yolo.pt"
-RFDETR_WEIGHTS = PROJECT_DIR / "models" / "best_rfdetr.pth"
+RFDETR_MODEL_URI = (
+    "models:/workspace.default.trashcan_rfdetr_small@champion"
+)
+
+YOLO_MODEL_URI = (
+    "models:/workspace.default.trashcan_yolo11n@fallback"
+)
 
 OUTPUT_DIR = PROJECT_DIR / "reports" / "predictions" / "api"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -33,18 +37,11 @@ CLASS_NAMES = [
     "trash_rubber",
 ]
 
-CONFIDENCE_THRESHOLD = 0.25
-
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-
-# ==========================================
-# 2. MODEL VARIABLES
-# ==========================================
-
+rfdetr_model = None
 yolo_model = None
-rfdetr_predictor = None
 
 
 # ==========================================
@@ -53,103 +50,43 @@ rfdetr_predictor = None
 
 def load_models():
 
-    global yolo_model, rfdetr_predictor
+    global rfdetr_model, yolo_model
 
-    if yolo_model is not None and rfdetr_predictor is not None:
+    if rfdetr_model is not None and yolo_model is not None:
         return
 
-    if not YOLO_WEIGHTS.exists():
-        raise FileNotFoundError(f"YOLO weights not found: {YOLO_WEIGHTS}")
+    mlflow.set_tracking_uri("databricks")
+    mlflow.set_registry_uri("databricks-uc")
 
-    if not RFDETR_WEIGHTS.exists():
-        raise FileNotFoundError(
-            f"RF-DETR weights not found: {RFDETR_WEIGHTS}"
-        )
+    logger.info("Loading RF-DETR champion from Databricks...")
+    rfdetr_model = mlflow.pyfunc.load_model(RFDETR_MODEL_URI)
 
-    logger.info("Loading YOLO11n Exp6...")
+    logger.info("Loading YOLO fallback from Databricks...")
+    yolo_model = mlflow.pyfunc.load_model(YOLO_MODEL_URI)
 
-    yolo_model = YOLO(str(YOLO_WEIGHTS))
+    logger.info("Both registered models loaded successfully.")
 
-    logger.info("Loading RF-DETR Small Exp9...")
-
-    rfdetr_model = RFDETRSmall.from_checkpoint(
-        str(RFDETR_WEIGHTS)
-    )
-
-    rfdetr_predictor = rfdetr_model.inference(
-        compile=False,
-        batch_size=1
-    )
-
-    logger.info("Both models loaded successfully.")
-
-
-# ==========================================
-# 4. YOLO INFERENCE
-# ==========================================
-
-def predict_yolo(image_path):
-
-    results = yolo_model.predict(
-        source=str(image_path),
-        imgsz=640,
-        conf=CONFIDENCE_THRESHOLD,
-        device=0 if torch.cuda.is_available() else "cpu",
-        verbose=False
-    )
-
-    result = results[0]
-
-    detections = []
-
-    if result.boxes is not None:
-
-        for box in result.boxes:
-
-            class_id = int(box.cls.item())
-
-            detections.append({
-                "class_id": class_id,
-                "class_name": CLASS_NAMES[class_id],
-                "confidence": float(box.conf.item()),
-                "box": [
-                    round(float(value), 2)
-                    for value in box.xyxy[0].cpu().tolist()
-                ]
-            })
-
-    return detections
-
-
-# ==========================================
-# 5. RF-DETR INFERENCE
-# ==========================================
 
 def predict_rfdetr(image_path):
 
-    result = rfdetr_predictor.predict(
-        str(image_path),
-        threshold=CONFIDENCE_THRESHOLD
+    result = rfdetr_model.predict(
+        pd.DataFrame({
+            "image_path": [str(image_path.resolve())]
+        })
     )
 
-    detections = []
+    return json.loads(result.iloc[0]["detections_json"])
 
-    for index in range(len(result.xyxy)):
 
-        class_id = int(result.class_id[index])
+def predict_yolo(image_path):
 
-        detections.append({
-            "class_id": class_id,
-            "class_name": CLASS_NAMES[class_id],
-            "confidence": float(result.confidence[index]),
-            "box": [
-                round(float(value), 2)
-                for value in result.xyxy[index].tolist()
-            ]
+    result = yolo_model.predict(
+        pd.DataFrame({
+            "image_path": [str(image_path.resolve())]
         })
+    )
 
-    return detections
-
+    return json.loads(result.iloc[0]["detections_json"])
 
 # ==========================================
 # 6. DRAW DETECTIONS
