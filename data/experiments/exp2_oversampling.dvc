@@ -1,0 +1,6 @@
+outs:
+- md5: c60fe6ec64e16c5cf1efef4a8f35c431.dir
+  size: 153118725
+  nfiles: 12019
+  hash: md5
+  path: exp2_oversampling
