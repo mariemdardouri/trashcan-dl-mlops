@@ -1,0 +1,94 @@
+schema: '2.0'
+stages:
+  validate_yolo:
+    cmd: "python -c \"from pathlib import Path; import shutil; files = ['runs/detect/trashcan_yolo11n_exp6_combined/weights/best.pt',
+      'runs/detect/trashcan_yolo11n_exp6_combined/results.csv', 'runs/evaluation/exp6_yolo_coco/evaluation_summary.json',
+      'runs/evaluation/exp6_yolo_coco/per_class_metrics.csv']; missing = [f for f
+      in files if not Path(f).is_file()]; assert not missing, f'Missing artifacts:
+      {missing}'; p = Path('reports/dvc_metrics/yolo_evaluation_summary.json'); p.parent.mkdir(parents=True,
+      exist_ok=True); shutil.copy2(files[2], p); print('YOLO artifacts validated')\""
+    deps:
+    - path: data/experiments/exp2_oversampling
+      hash: md5
+      md5: c60fe6ec64e16c5cf1efef4a8f35c431.dir
+      size: 153118725
+      nfiles: 12019
+    - path: runs/detect/trashcan_yolo11n_exp6_combined/results.csv
+      hash: md5
+      md5: 7a5ecae04e617263823e2cd7ff27aaea
+      size: 6775
+    - path: runs/detect/trashcan_yolo11n_exp6_combined/weights/best.pt
+      hash: md5
+      md5: 9d59531d17ce7d6a2ce0746893e856c7
+      size: 5496474
+    - path: runs/evaluation/exp6_yolo_coco/evaluation_summary.json
+      hash: md5
+      md5: d9d08a2755414567d114613f819103bf
+      size: 1293
+    - path: runs/evaluation/exp6_yolo_coco/per_class_metrics.csv
+      hash: md5
+      md5: bae9e1e46d625ca0e005985ef7197ccd
+      size: 264
+    params:
+      params.yaml:
+        yolo:
+          model: yolo11n
+          experiment: exp6_combined_oversampling
+          dataset: data/experiments/exp2_oversampling/data.yaml
+          epochs: 100
+          image_size: 640
+          batch: 8
+          device: 0
+          workers: 4
+          patience: 20
+          seed: 42
+    outs:
+    - path: reports/dvc_metrics/yolo_evaluation_summary.json
+      hash: md5
+      md5: d9d08a2755414567d114613f819103bf
+      size: 1293
+  validate_rfdetr:
+    cmd: "python -c \"from pathlib import Path; import shutil; files = ['runs/rfdetr/exp9_rfdetr_small_workers2/checkpoint_best_ema.pth',
+      'runs/rfdetr/exp9_rfdetr_small_workers2/metrics.csv', 'runs/evaluation/exp9_rfdetr/evaluation_summary.json',
+      'runs/evaluation/exp9_rfdetr/per_class_metrics.csv']; missing = [f for f in
+      files if not Path(f).is_file()]; assert not missing, f'Missing artifacts: {missing}';
+      p = Path('reports/dvc_metrics/rfdetr_evaluation_summary.json'); p.parent.mkdir(parents=True,
+      exist_ok=True); shutil.copy2(files[2], p); print('RF-DETR artifacts validated')\""
+    deps:
+    - path: data/processed/trashcan_yolo_corrected
+      hash: md5
+      md5: 49daa17e200d61d9a59e752b82536ae0.dir
+      size: 157869089
+      nfiles: 12967
+    - path: runs/evaluation/exp9_rfdetr/evaluation_summary.json
+      hash: md5
+      md5: 5c9be01460530104379420857e1bf929
+      size: 1122
+    - path: runs/evaluation/exp9_rfdetr/per_class_metrics.csv
+      hash: md5
+      md5: 5a5b807516280739c995212e1ef1f59a
+      size: 276
+    - path: runs/rfdetr/exp9_rfdetr_small_workers2/checkpoint_best_ema.pth
+      hash: md5
+      md5: 589b79ece645e5370e48d49dfb2a4ccc
+      size: 127592191
+    - path: runs/rfdetr/exp9_rfdetr_small_workers2/metrics.csv
+      hash: md5
+      md5: 016a40937d810cfbeb80665eef10c653
+      size: 36832
+    params:
+      params.yaml:
+        rfdetr:
+          model: RFDETRSmall
+          experiment: exp9_rfdetr_small_workers2
+          dataset: data/processed/trashcan_yolo_corrected
+          epochs: 12
+          batch_size: 1
+          grad_accum_steps: 4
+          learning_rate: 0.0001
+          workers: 2
+    outs:
+    - path: reports/dvc_metrics/rfdetr_evaluation_summary.json
+      hash: md5
+      md5: 5c9be01460530104379420857e1bf929
+      size: 1122

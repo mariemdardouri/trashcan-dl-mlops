@@ -1,0 +1,21 @@
+yolo:
+  model: yolo11n
+  experiment: exp6_combined_oversampling
+  dataset: data/experiments/exp2_oversampling/data.yaml
+  epochs: 100
+  image_size: 640
+  batch: 8
+  device: 0
+  workers: 4
+  patience: 20
+  seed: 42
+
+rfdetr:
+  model: RFDETRSmall
+  experiment: exp9_rfdetr_small_workers2
+  dataset: data/processed/trashcan_yolo_corrected
+  epochs: 12
+  batch_size: 1
+  grad_accum_steps: 4
+  learning_rate: 0.0001
+  workers: 2

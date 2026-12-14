@@ -1,0 +1,29 @@
+stages:
+  validate_yolo:
+    cmd: >-
+      python -c "from pathlib import Path; import shutil; files = ['runs/detect/trashcan_yolo11n_exp6_combined/weights/best.pt', 'runs/detect/trashcan_yolo11n_exp6_combined/results.csv', 'runs/evaluation/exp6_yolo_coco/evaluation_summary.json', 'runs/evaluation/exp6_yolo_coco/per_class_metrics.csv']; missing = [f for f in files if not Path(f).is_file()]; assert not missing, f'Missing artifacts: {missing}'; p = Path('reports/dvc_metrics/yolo_evaluation_summary.json'); p.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(files[2], p); print('YOLO artifacts validated')"
+    deps:
+      - data/experiments/exp2_oversampling
+      - runs/detect/trashcan_yolo11n_exp6_combined/weights/best.pt
+      - runs/detect/trashcan_yolo11n_exp6_combined/results.csv
+      - runs/evaluation/exp6_yolo_coco/evaluation_summary.json
+      - runs/evaluation/exp6_yolo_coco/per_class_metrics.csv
+    params:
+      - yolo
+    metrics:
+      - reports/dvc_metrics/yolo_evaluation_summary.json
+
+  validate_rfdetr:
+    cmd: >-
+      python -c "from pathlib import Path; import shutil; files = ['runs/rfdetr/exp9_rfdetr_small_workers2/checkpoint_best_ema.pth', 'runs/rfdetr/exp9_rfdetr_small_workers2/metrics.csv', 'runs/evaluation/exp9_rfdetr/evaluation_summary.json', 'runs/evaluation/exp9_rfdetr/per_class_metrics.csv']; missing = [f for f in files if not Path(f).is_file()]; assert not missing, f'Missing artifacts: {missing}'; p = Path('reports/dvc_metrics/rfdetr_evaluation_summary.json'); p.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(files[2], p); print('RF-DETR artifacts validated')"
+    deps:
+      - data/processed/trashcan_yolo_corrected
+      - runs/rfdetr/exp9_rfdetr_small_workers2/checkpoint_best_ema.pth
+      - runs/rfdetr/exp9_rfdetr_small_workers2/metrics.csv
+      - runs/evaluation/exp9_rfdetr/evaluation_summary.json
+      - runs/evaluation/exp9_rfdetr/per_class_metrics.csv
+    params:
+      - rfdetr
+    metrics:
+      - reports/dvc_metrics/rfdetr_evaluation_summary.json
+
